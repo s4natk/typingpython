@@ -7,7 +7,6 @@ import time
 import random
 from datetime import datetime
 
-# ─── Configuration ───────────────────────────────────────────────────────────
 ctk.set_appearance_mode("dark")
 ctk.set_default_color_theme("blue")
 
@@ -15,7 +14,6 @@ APP_NAME = "TypeRacer Pro"
 WINDOW_SIZE = "1200x800"
 DB_FILE = "typeracer.db"
 
-# Color palette
 COLORS = {
     "bg_dark": "#0f0f1a",
     "bg_card": "#1a1a2e",
@@ -34,7 +32,6 @@ COLORS = {
     "error_bg": "#3d0000",
 }
 
-# Longer text passages for typing test
 PASSAGES = [
     "The quick brown fox jumps over the lazy dog near the riverbank while the sun slowly sets behind the mountains painting the sky in brilliant shades of orange and gold.",
     "Programming is the art of telling another human what one wants the computer to do. Great software is built not just with code but with careful thought and precise communication between minds.",
@@ -53,10 +50,6 @@ PASSAGES = [
     "Every great journey begins with a single step. Whether you are climbing a mountain learning a skill or building a business the path to success is paved with small consistent actions taken day after day with unwavering determination.",
 ]
 
-
-# ═════════════════════════════════════════════════════════════════════════════
-#  DATABASE
-# ═════════════════════════════════════════════════════════════════════════════
 
 def _db_path():
     return os.path.join(os.path.dirname(os.path.abspath(__file__)), DB_FILE)
@@ -97,7 +90,7 @@ def init_database():
 
 
 def hash_password(password):
-    salt = "typeracer_pro_salt_v1"
+    salt = "typeracer_pro_salt_v1"  # same password = different hash per app
     return hashlib.sha256((password + salt).encode()).hexdigest()
 
 
@@ -153,6 +146,7 @@ def get_scores(user_id, limit=50):
 
 def get_user_stats(user_id):
     conn = get_db()
+    # COALESCE so we get 0 instead of None when they have no scores yet
     cur = conn.execute(
         "SELECT COUNT(*), COALESCE(AVG(wpm),0), COALESCE(MAX(wpm),0), "
         "COALESCE(AVG(accuracy),0) FROM scores WHERE user_id = ?",
@@ -168,11 +162,8 @@ def get_user_stats(user_id):
     }
 
 
-# ═════════════════════════════════════════════════════════════════════════════
-#  HELPER  –  rounded‑rectangle on tk.Canvas
-# ═════════════════════════════════════════════════════════════════════════════
-
 def draw_rounded_rect(canvas, x1, y1, x2, y2, radius=10, **kwargs):
+    # tk doesn't do rounded rects natively, so we fake it with a smooth polygon
     points = [
         x1 + radius, y1,
         x2 - radius, y1,
@@ -187,10 +178,6 @@ def draw_rounded_rect(canvas, x1, y1, x2, y2, radius=10, **kwargs):
     return canvas.create_polygon(points, smooth=True, **kwargs)
 
 
-# ═════════════════════════════════════════════════════════════════════════════
-#  APPLICATION
-# ═════════════════════════════════════════════════════════════════════════════
-
 class TypeRacerApp(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -202,13 +189,10 @@ class TypeRacerApp(ctk.CTk):
         self.current_user = None
         self.current_frame = None
 
-        # Typing‑test state (initialised once, reused)
         self._test_vars_init()
 
         init_database()
         self.show_login()
-
-    # ── helpers ───────────────────────────────────────────────────────────
 
     def _test_vars_init(self):
         self.test_sentence = ""
@@ -223,9 +207,6 @@ class TypeRacerApp(ctk.CTk):
         if self.current_frame:
             self.current_frame.destroy()
 
-    # =====================================================================
-    #  LOGIN PAGE
-    # =====================================================================
     def show_login(self):
         self._clear()
         self.current_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_dark"])
@@ -238,7 +219,6 @@ class TypeRacerApp(ctk.CTk):
         card.place(relx=0.5, rely=0.5, anchor="center")
         card.pack_propagate(False)
 
-        # branding
         ctk.CTkLabel(card, text="\u2328", font=("Segoe UI Symbol", 52)).pack(pady=(40, 4))
         ctk.CTkLabel(
             card, text=APP_NAME, font=("Segoe UI", 34, "bold"),
@@ -249,7 +229,6 @@ class TypeRacerApp(ctk.CTk):
             font=("Segoe UI", 14), text_color=COLORS["text_dim"],
         ).pack(pady=(0, 28))
 
-        # fields
         ctk.CTkLabel(
             card, text="Username", font=("Segoe UI", 13),
             text_color=COLORS["text_dim"], anchor="w",
@@ -312,9 +291,6 @@ class TypeRacerApp(ctk.CTk):
 
         user_e.focus()
 
-    # =====================================================================
-    #  REGISTER PAGE
-    # =====================================================================
     def show_register(self):
         self._clear()
         self.current_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_dark"])
@@ -352,7 +328,7 @@ class TypeRacerApp(ctk.CTk):
                 font=("Segoe UI", 14), placeholder_text=placeholder,
             )
             if show_char:
-                entry_kwargs["show"] = show_char
+                entry_kwargs["show"] = show_char  # mask password fields
             e = ctk.CTkEntry(**entry_kwargs)
             e.pack(padx=55, pady=(4, 14))
             fields.append(e)
@@ -413,9 +389,6 @@ class TypeRacerApp(ctk.CTk):
 
         user_e.focus()
 
-    # =====================================================================
-    #  DASHBOARD
-    # =====================================================================
     def show_dashboard(self):
         self._clear()
         self.current_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_dark"])
@@ -423,7 +396,6 @@ class TypeRacerApp(ctk.CTk):
 
         stats = get_user_stats(self.current_user["id"])
 
-        # top bar
         top = ctk.CTkFrame(self.current_frame, fg_color=COLORS["bg_card"], height=65, corner_radius=0)
         top.pack(fill="x")
         top.pack_propagate(False)
@@ -445,7 +417,6 @@ class TypeRacerApp(ctk.CTk):
             command=self._logout,
         ).pack(side="left")
 
-        # body
         body = ctk.CTkFrame(self.current_frame, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=60, pady=40)
 
@@ -454,7 +425,6 @@ class TypeRacerApp(ctk.CTk):
             font=("Segoe UI", 30, "bold"), text_color=COLORS["white"],
         ).pack(anchor="w", pady=(0, 30))
 
-        # stat cards
         cards = ctk.CTkFrame(body, fg_color="transparent")
         cards.pack(fill="x", pady=(0, 40))
 
@@ -476,7 +446,6 @@ class TypeRacerApp(ctk.CTk):
                 c, text=label, font=("Segoe UI", 12), text_color=COLORS["text_dim"],
             ).pack(anchor="w", padx=22)
 
-        # action buttons
         bf = ctk.CTkFrame(body, fg_color="transparent")
         bf.pack(fill="x", pady=(10, 0))
         ctk.CTkButton(
@@ -493,9 +462,6 @@ class TypeRacerApp(ctk.CTk):
             command=self.show_history,
         ).pack(side="left")
 
-    # =====================================================================
-    #  TYPING TEST
-    # =====================================================================
     def show_typing_test(self):
         self._clear()
         self._test_vars_init()
@@ -503,7 +469,6 @@ class TypeRacerApp(ctk.CTk):
         self.current_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_dark"])
         self.current_frame.pack(fill="both", expand=True)
 
-        # top bar
         top = ctk.CTkFrame(self.current_frame, fg_color=COLORS["bg_card"], height=58, corner_radius=0)
         top.pack(fill="x")
         top.pack_propagate(False)
@@ -517,7 +482,6 @@ class TypeRacerApp(ctk.CTk):
             top, text="Typing Test", font=("Segoe UI", 18, "bold"), text_color=COLORS["white"],
         ).place(relx=0.5, rely=0.5, anchor="center")
 
-        # live stats
         live = ctk.CTkFrame(self.current_frame, fg_color="transparent")
         live.pack(fill="x", padx=80, pady=(30, 8))
 
@@ -528,7 +492,6 @@ class TypeRacerApp(ctk.CTk):
         self.lbl_time = ctk.CTkLabel(live, text="Time: 0.0s", font=("Consolas", 24, "bold"), text_color=COLORS["text_dim"])
         self.lbl_time.pack(side="left")
 
-        # progress
         self.prog = ctk.CTkProgressBar(
             self.current_frame, width=1040, height=8, corner_radius=4,
             fg_color=COLORS["bg_card"], progress_color=COLORS["accent"],
@@ -536,23 +499,20 @@ class TypeRacerApp(ctk.CTk):
         self.prog.pack(padx=80, pady=(10, 18))
         self.prog.set(0)
 
-        # canvas for rich text
         self.tcanvas = tk.Canvas(
             self.current_frame, width=1040, height=200,
             bg=COLORS["bg_card"], bd=0, highlightthickness=0,
         )
         self.tcanvas.pack(padx=80, pady=(0, 6))
 
-        # round the canvas corners visually
         self.tcanvas.configure(relief="flat")
 
-        # hidden entry
+        # invisible entry off-screen: we need *something* to receive key events, then we draw on canvas
         self.tinput = tk.Entry(self.current_frame, font=("Consolas", 1), width=1, bg=COLORS["bg_dark"], fg=COLORS["bg_dark"], insertbackground=COLORS["bg_dark"], relief="flat", bd=0)
         self.tinput.place(x=-200, y=-200)
         self.tinput.focus_set()
         self.tinput.bind("<Key>", self._on_test_key)
 
-        # click to focus
         self.current_frame.bind("<Button-1>", lambda _: self.tinput.focus_set())
         self.tcanvas.bind("<Button-1>", lambda _: self.tinput.focus_set())
 
@@ -562,7 +522,6 @@ class TypeRacerApp(ctk.CTk):
         )
         self.instr_lbl.pack(pady=(4, 6))
 
-        # buttons
         bf = ctk.CTkFrame(self.current_frame, fg_color="transparent")
         bf.pack(pady=10)
         ctk.CTkButton(
@@ -576,11 +535,10 @@ class TypeRacerApp(ctk.CTk):
         self._render_text()
         self._blink_cursor()
 
-    # ── key handling ─────────────────────────────────────────────────────
     def _on_test_key(self, event):
         if self.test_finished:
             return "break"
-
+        # swallow everything and handle ourselves so the entry doesn't show/change text
         ignore = {
             "Shift_L", "Shift_R", "Control_L", "Control_R",
             "Alt_L", "Alt_R", "Caps_Lock", "Tab", "Escape",
@@ -591,7 +549,6 @@ class TypeRacerApp(ctk.CTk):
         if event.keysym in ignore:
             return "break"
 
-        # start timer
         if self.test_start_time is None and event.keysym not in ignore:
             self.test_start_time = time.time()
             self.timer_running = True
@@ -616,7 +573,6 @@ class TypeRacerApp(ctk.CTk):
 
         return "break"
 
-    # ── timer ────────────────────────────────────────────────────────────
     def _tick_timer(self):
         if self.timer_running and self.test_start_time and not self.test_finished:
             self.elapsed_time = time.time() - self.test_start_time
@@ -624,7 +580,6 @@ class TypeRacerApp(ctk.CTk):
                 self.lbl_time.configure(text=f"Time: {self.elapsed_time:.1f}s")
             self.after(100, self._tick_timer)
 
-    # ── live stats ───────────────────────────────────────────────────────
     def _update_live(self):
         typed = self.typed_text
         if not typed:
@@ -633,14 +588,12 @@ class TypeRacerApp(ctk.CTk):
             self.prog.set(0)
             return
 
-        # WPM  (standard: 5 chars = 1 word)
         if self.test_start_time:
             elapsed = time.time() - self.test_start_time
             if elapsed > 0:
-                wpm = int((len(typed) / 5 / elapsed) * 60)
+                wpm = int((len(typed) / 5 / elapsed) * 60)  # 5 chars = 1 word, standard
                 self.lbl_wpm.configure(text=f"WPM: {wpm}")
 
-        # accuracy
         correct = sum(
             1 for i, ch in enumerate(typed)
             if i < len(self.test_sentence) and ch == self.test_sentence[i]
@@ -649,10 +602,8 @@ class TypeRacerApp(ctk.CTk):
         col = COLORS["green"] if acc >= 90 else (COLORS["gold"] if acc >= 70 else COLORS["red"])
         self.lbl_acc.configure(text=f"Accuracy: {acc:.1f}%", text_color=col)
 
-        # progress
         self.prog.set(min(len(typed) / len(self.test_sentence), 1.0))
 
-    # ── render text on canvas ────────────────────────────────────────────
     def _render_text(self):
         c = self.tcanvas
         c.delete("all")
@@ -664,9 +615,8 @@ class TypeRacerApp(ctk.CTk):
         max_x = 1020
         line_h = 34
 
-        # We need to determine the scroll offset so the current cursor line is visible
-        # Pre-calculate line breaks
-        lines_info = []  # list of (start_idx, end_idx)
+        # figure out where to wrap so long text fits; break on spaces
+        lines_info = []
         temp_x = x
         line_start = 0
         for i, ch in enumerate(sentence):
@@ -682,7 +632,6 @@ class TypeRacerApp(ctk.CTk):
                 temp_x += cw
         lines_info.append((line_start, len(sentence)))
 
-        # Determine which line the cursor is on
         cursor_pos = len(typed)
         cursor_line = 0
         for li, (s, e) in enumerate(lines_info):
@@ -691,19 +640,16 @@ class TypeRacerApp(ctk.CTk):
                 break
         else:
             cursor_line = len(lines_info) - 1
-
-        # Scroll: show 5 lines at a time, shift if cursor goes past line 3
+        # only show a few lines and scroll so the cursor stays in view
         visible_lines = 5
         scroll_start = max(0, cursor_line - 2)
 
-        # Render
         draw_y = y
         for li in range(scroll_start, min(scroll_start + visible_lines, len(lines_info))):
             s_idx, e_idx = lines_info[li]
             draw_x = x
             for i in range(s_idx, e_idx):
                 ch = sentence[i]
-                # color
                 if i < len(typed):
                     if typed[i] == ch:
                         color = COLORS["correct"]
@@ -718,7 +664,6 @@ class TypeRacerApp(ctk.CTk):
                 bb = c.bbox(tid)
                 cw = (bb[2] - bb[0]) if bb else 12
 
-                # red underline for wrong chars
                 if i < len(typed) and typed[i] != ch:
                     c.create_rectangle(
                         bb[0], bb[3] - 2, bb[2], bb[3],
@@ -726,7 +671,6 @@ class TypeRacerApp(ctk.CTk):
                     )
                     c.tag_raise(tid)
 
-                # cursor
                 if i == len(typed) and self.cursor_visible_test:
                     c.create_rectangle(
                         draw_x - 1, draw_y, draw_x + 2, draw_y + line_h - 4,
@@ -738,7 +682,6 @@ class TypeRacerApp(ctk.CTk):
 
             draw_y += line_h
 
-        # If cursor is at end, draw it after last char
         if len(typed) >= len(sentence) and self.cursor_visible_test:
             c.create_rectangle(
                 draw_x - 1, draw_y - line_h, draw_x + 2, draw_y - 4,
@@ -752,7 +695,6 @@ class TypeRacerApp(ctk.CTk):
                 self._render_text()
             self.after(530, self._blink_cursor)
 
-    # ── finish test ──────────────────────────────────────────────────────
     def _finish_test(self):
         self.test_finished = True
         self.timer_running = False
@@ -763,15 +705,12 @@ class TypeRacerApp(ctk.CTk):
 
         wpm = int((len(typed) / 5 / elapsed) * 60) if elapsed > 0 else 0
         correct = sum(1 for i, ch in enumerate(typed) if i < len(sentence) and ch == sentence[i])
-        errors = len(typed) - correct
+        errors = len(typed) - correct  # wrong chars + any extra typed
         accuracy = round((correct / len(typed)) * 100, 1) if typed else 0
 
         save_score(self.current_user["id"], wpm, accuracy, errors, round(elapsed, 2), len(sentence))
         self.show_results(wpm, accuracy, errors, round(elapsed, 1), len(sentence))
 
-    # =====================================================================
-    #  RESULTS PAGE
-    # =====================================================================
     def show_results(self, wpm, accuracy, errors, time_taken, char_count):
         self._clear()
         self.current_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_dark"])
@@ -789,7 +728,6 @@ class TypeRacerApp(ctk.CTk):
             text_color=COLORS["accent"],
         ).pack(pady=(36, 8))
 
-        # rating
         if wpm >= 80:
             rating, rc = "\U0001F525  Blazing Fast!", COLORS["accent"]
         elif wpm >= 60:
@@ -801,7 +739,6 @@ class TypeRacerApp(ctk.CTk):
 
         ctk.CTkLabel(card, text=rating, font=("Segoe UI", 20), text_color=rc).pack(pady=(0, 24))
 
-        # stats rows
         container = ctk.CTkFrame(card, fg_color="transparent")
         container.pack(padx=40, fill="x")
 
@@ -835,15 +772,11 @@ class TypeRacerApp(ctk.CTk):
             command=self.show_dashboard,
         ).pack(side="left", padx=10)
 
-    # =====================================================================
-    #  HISTORY PAGE
-    # =====================================================================
     def show_history(self):
         self._clear()
         self.current_frame = ctk.CTkFrame(self, fg_color=COLORS["bg_dark"])
         self.current_frame.pack(fill="both", expand=True)
 
-        # top bar
         top = ctk.CTkFrame(self.current_frame, fg_color=COLORS["bg_card"], height=58, corner_radius=0)
         top.pack(fill="x")
         top.pack_propagate(False)
@@ -875,7 +808,6 @@ class TypeRacerApp(ctk.CTk):
             ).pack(pady=18)
             return
 
-        # header
         hdr = ctk.CTkFrame(content, fg_color=COLORS["bg_card"], corner_radius=10, height=44)
         hdr.pack(fill="x", pady=(0, 6))
         hdr.pack_propagate(False)
@@ -888,7 +820,6 @@ class TypeRacerApp(ctk.CTk):
                 text_color=COLORS["text_dim"], width=w,
             ).pack(side="left", padx=6)
 
-        # scrollable body
         scroll = ctk.CTkScrollableFrame(
             content, fg_color="transparent",
             scrollbar_button_color=COLORS["accent"],
@@ -926,13 +857,11 @@ class TypeRacerApp(ctk.CTk):
                     text_color=col, width=w,
                 ).pack(side="left", padx=6)
 
-    # ── logout ───────────────────────────────────────────────────────────
     def _logout(self):
         self.current_user = None
         self.show_login()
 
 
-# ═════════════════════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     app = TypeRacerApp()
     app.mainloop()
